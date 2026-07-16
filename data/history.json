@@ -1,18 +1,10 @@
 [
   {
     "role": "user",
-    "content": "hola?"
+    "content": "puedes enviarme una mensaje del solring?"
   },
   {
     "role": "assistant",
-    "content": "# ¡Hola! 👋\n\nSoy **Arcanum**, tu experto en **Magic: The Gathering**.\n\n¿En qué puedo ayudarte hoy? Puedo asistirte con:\n\n- **Construcción de mazos** (Standard, Modern, Commander, Legacy, etc.)\n- **Estrategias y mecánicas**\n- **Cartas específicas** y sinergias\n- **Meta actual** y tendencias competitivas\n- **Reglas y resolución de efectos**\n\n¿Qué necesitas?"
-  },
-  {
-    "role": "user",
-    "content": "dame recomendaciones para un mazo de yuriko"
-  },
-  {
-    "role": "assistant",
-    "content": "# Mazo de Yuriko, the Tiger's Shadow 🐯阴影\n\n## Comandante\n**Yuriko, the Tiger's Shadow** — Ninjutsu {1}{U}, roba cartas y apunta daño basado en el valor de mana de la carta robada.\n\n---\n\n## Base del Mazo\n\n### Criaturas con Ninjutsu (10-12)\n| Carta | Coste | Notas |\n|-------|-------|-------|\n| **Infiltrator krai** | {1}{U} | Ninjutsu barato |\n| **Ninja of the Deep Hours** | {2}{U} | Roba carta al dañar |\n| **Throatseeker** | {3}{U} | Veneno letal |\n| **Ink-Eyes, Servant of Oni** | {4}{B} | Reanimación |\n| **Higure, the Still Wind** | {3}{U} | Busca Ninjas |\n| **Mist-Syndicate Naga** | {3}{U} | Crea copias |\n\n### Criaturas evasivas (8-10)\n- **Delver of Secrets** — Vol flip\n- **Ornithopter** — Gratis, evasión\n- **Signal Pest** — Buffer + evasión\n- **Gudul Lurker** — Ninjutsu oculto\n- **Triton Shorestalker** — Skulker barato\n\n### Cartas de alto coste para Ninjutsu (10-12)\nEstas van arriba del mazo para el trigger de Yuriko:\n- **Temporal Trespass** — {11} temporal\n- **Draco** — {12} \n- **Emrakul, the Aeons Torn** — {15}\n- **Blightsteel Colossus** — {12}\n- **Ulamog, the Ceaseless Hunger** — {10}\n\n### Habilidades clave\n| Carta | Efecto |\n|-------|--------|\n| **Scroll Rack** | Manipula el tope |\n| **Sensei's Divining Top** | Manipula + roba |\n| **Brainstorm** | Roba 3, pon 2 arriba |\n| **Ponder** | Busca + baraja |\n| **Preordain** | Scry + roba |\n\n### Aceleración de mana\n- **Sol Ring**\n- **Arcane Signet**\n- **Dimir Signet**\n- **Talisman of Dominance**\n- **Thought Vessel**\n\n### Protección\n- **Lightning Greaves**\n- **Swiftfoot Boots**\n- **Counterspell**\n- **Swan Song**\n- **Force of Will**\n\n---\n\n## Consejos estratégicos\n\n1. **Ninjutsu en el paso de combate** — Activa ninjutsu *después* de que el criatura evasiva cause daño\n2. **Ordena el tope** — Usa Brainstorm/Scroll Rack para poner cartas caras arriba\n3. **Gana con daño no bloqueable** — Yuriko evita ser bloqueada\n4. **Recicla criaturas** — Ninjutsu retorna la criatura a tu mano\n\n---\n\n## Presupuesto estimado\n| Nivel | Coste |\n|-------|-------|\n| Básico | $50-100 |\n| Competitivo | $200-400 |\n| Optimizado | $500+ |\n\n¿Quieres que profundice en algún aspecto específico? 🎴"
+    "content": "# ⭕ Sol Ring\n\n```\nSol Ring {1}\nArtifact\n{T}: Add {C}{C}.\n```\n\n> *\"El anillo más poderoso jamás impreso. Si lo ves en tu mano inicial, sonríe. Si tu rival lo juega turno 1, reza.\"*\n\n**¿Por qué es bestial?**\n\n- Coste de **1 maná**, genera **2** → ventaja inmediata.\n- Autoinclusión en **todo** commander.\n- Tapa la curva y acelera plays absurdos desde el turno 1.\n\n**Dato:** Impreso en casi todos los Commander precon, banned en Vintage... pero no en Legacy. WotC lo ama tanto que lo saca en cada producto especial.\n\n— *Arcanum, guardián de las reglas*"
   }
 ]

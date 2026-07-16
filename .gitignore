@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 .env
 data/history.json
+data/favorites.json
+data/image_cache/

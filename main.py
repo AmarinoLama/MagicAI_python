@@ -31,7 +31,9 @@ def main() -> None:
     window = MainWindow()
     window.show()
 
-    sys.exit(app.exec())
+    exit_code = app.exec()
+    window.close()
+    sys.exit(exit_code)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import urllib.parse
 from typing import Any
 
 import httpx
@@ -14,20 +16,33 @@ class AIClientError(Exception):
     """Error genérico del cliente de IA."""
 
 
+# Regex para nombres de cartas en negrita: **Nombre de la Carta**
+_BOLD_CARD_RE = re.compile(r"\*\*([^*]+)\*\*")
+# Regex para imágenes ya existentes en la respuesta
+_IMG_URL_RE = re.compile(r"!\[[^\]]*\]\(([^)]+)\)")
+
+
 class AIClient:
-    """Cliente que se comunica con el servidor local de OpenCode."""
+    """Cliente que se comunica con el servidor local de OpenCode.
+    
+    Usa httpx.Client persistente para reutilizar conexiones TCP
+    y reducir latencia en llamadas sucesivas.
+    """
 
     def __init__(self) -> None:
         self._base = f"http://{OPENCODE_HOST}:{OPENCODE_PORT}"
         self._session_id: str | None = None
+        self._http = httpx.Client(
+            timeout=httpx.Timeout(connect=5.0, read=120.0, write=10.0, pool=5.0),
+            limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
+        )
         self._verify_connection()
 
     def _verify_connection(self) -> None:
         """Verifica que opencode serve esté corriendo."""
         try:
-            with httpx.Client(timeout=5.0) as client:
-                r = client.get(f"{self._base}/global/health")
-                r.raise_for_status()
+            r = self._http.get(f"{self._base}/global/health")
+            r.raise_for_status()
         except httpx.RequestError as exc:
             raise AIClientError(
                 "No se pudo conectar a OpenCode.\n\n"
@@ -42,11 +57,10 @@ class AIClient:
             return self._session_id
 
         try:
-            with httpx.Client(timeout=10.0) as client:
-                r = client.post(f"{self._base}/session", json={})
-                r.raise_for_status()
-                data = r.json()
-                self._session_id = data["id"]
+            r = self._http.post(f"{self._base}/session", json={})
+            r.raise_for_status()
+            data = r.json()
+            self._session_id = data["id"]
         except httpx.RequestError as exc:
             raise AIClientError(f"Error al crear sesión: {exc}") from exc
         except (KeyError, IndexError) as exc:
@@ -60,29 +74,55 @@ class AIClient:
         """Inyecta el system prompt en la sesión."""
         session_id = self._ensure_session()
         try:
-            with httpx.Client(timeout=10.0) as client:
-                client.post(
-                    f"{self._base}/session/{session_id}/message",
-                    json={
-                        "parts": [{"type": "text", "text": SYSTEM_PROMPT}],
-                        "noReply": True,
-                    },
-                )
+            self._http.post(
+                f"{self._base}/session/{session_id}/message",
+                json={
+                    "parts": [{"type": "text", "text": SYSTEM_PROMPT}],
+                    "noReply": True,
+                },
+            )
         except httpx.RequestError:
-            pass  # no crítico
+            pass
+
+    def _inject_images(self, text: str) -> str:
+        """Añade imágenes de Scryfall a cartas mencionadas que no tengan imagen."""
+        # Buscar cartas ya con imagen (no duplicar)
+        existing_urls = set(_IMG_URL_RE.findall(text))
+
+        # Buscar nombres de cartas en negrita
+        card_names = _BOLD_CARD_RE.findall(text)
+
+        new_images: list[str] = []
+        for name in card_names:
+            # Generar URL de Scryfall
+            encoded = urllib.parse.quote(name)
+            url = f"https://api.scryfall.com/cards/named?format=image&fuzzy={encoded}"
+
+            # Verificar si ya tiene imagen para esta carta
+            if any(url in u for u in existing_urls):
+                continue
+
+            # Verificar que la URL devuelve imagen (HEAD request rápido)
+            try:
+                r = self._http.head(url, timeout=5.0, follow_redirects=True)
+                if r.status_code == 200:
+                    new_images.append(f"\n![{name}]({url})\n")
+            except httpx.RequestError:
+                continue
+
+        if new_images:
+            text = text.rstrip() + "\n" + "\n".join(new_images)
+
+        return text
 
     # ── público ─────────────────────────────────────────────
     def chat(
         self,
         messages: list[dict[str, str]],
-        *,
-        temperature: float = 0.7,
-        max_tokens: int = 2048,
     ) -> str:
         """Envía la conversación y devuelve la respuesta de Big Pickle."""
         session_id = self._ensure_session()
 
-        # Construir el texto completo con historial
         full_text = _build_prompt(messages)
 
         payload: dict[str, Any] = {
@@ -90,12 +130,11 @@ class AIClient:
         }
 
         try:
-            with httpx.Client(timeout=120.0) as client:
-                r = client.post(
-                    f"{self._base}/session/{session_id}/message",
-                    json=payload,
-                )
-                r.raise_for_status()
+            r = self._http.post(
+                f"{self._base}/session/{session_id}/message",
+                json=payload,
+            )
+            r.raise_for_status()
         except httpx.RequestError as exc:
             raise AIClientError(
                 f"Error de conexión con OpenCode: {exc}"
@@ -119,18 +158,23 @@ class AIClient:
                 f"No se pudo parsear la respuesta: {body[:300]}"
             ) from exc
 
-        # Extraer texto de las partes de la respuesta
         try:
             parts = data.get("parts", [])
             text_parts = [
                 p["text"] for p in parts if p.get("type") == "text" and "text" in p
             ]
-            if text_parts:
-                return "\n".join(text_parts)
-            # Si no hay partes de texto, devolver el mensaje completo
-            return data.get("info", {}).get("content", str(data))
+            reply = "\n".join(text_parts) if text_parts else data.get("info", {}).get("content", str(data))
         except Exception:
-            return str(data)
+            reply = str(data)
+
+        # Inyectar imágenes para cartas que no las tengan
+        reply = self._inject_images(reply)
+
+        return reply
+
+    def close(self) -> None:
+        """Cierra el cliente HTTP persistente."""
+        self._http.close()
 
 
 def _build_prompt(messages: list[dict[str, str]]) -> str:
